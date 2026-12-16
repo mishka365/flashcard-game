@@ -1,196 +1,847 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="mn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flashcard Game</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeonCards — Flashcard & Тоглоом</title>
   <style>
+    :root {
+      --bg-dark: #07060d;
+      --bg-card: rgba(20, 16, 36, 0.78);
+      --border-glow: rgba(168, 85, 247, 0.35);
+      --purple-main: #a855f7;
+      --purple-deep: #6d28d9;
+      --pink-accent: #ec4899;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
     body {
-      margin: 0;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
       min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(168, 85, 247, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(236, 72, 153, 0.18), transparent 45%);
+    }
+
+    /* Glassmorphism Container */
+    .glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glow);
+      border-radius: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(168, 85, 247, 0.08);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      background: linear-gradient(135deg, var(--purple-main), var(--pink-accent));
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 6px 20px rgba(168, 85, 247, 0.35);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(236, 72, 153, 0.45);
+    }
+
+    .btn-outline {
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+
+    .btn-outline:hover {
+      background: rgba(168, 85, 247, 0.25);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      background: rgba(10, 8, 20, 0.85);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--purple-main);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25);
+    }
+
+    /* AUTH SCREEN */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 430px;
+      padding: 38px 32px;
+      text-align: center;
+      position: relative;
+    }
+
+    .logo-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid var(--border-glow);
+      color: #e879f9;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+
+    .auth-box h1 {
+      font-size: 1.9rem;
+      background: linear-gradient(to right, #fff, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .auth-box p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+
+    .auth-tabs {
       display: grid;
-      place-items: center;
-      font-family: Arial, sans-serif;
-      background: linear-gradient(135deg, #667eea, #764ba2);
+      grid-template-columns: 1fr 1fr;
+      background: rgba(10, 8, 20, 0.7);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .auth-tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .auth-tab.active {
+      background: linear-gradient(135deg, var(--purple-deep), var(--purple-main));
       color: #fff;
     }
 
-    .game {
-      width: min(92vw, 500px);
+    .form-group {
+      text-align: left;
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    /* MAIN APP */
+    #app-screen {
+      display: none;
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple-main), var(--pink-accent));
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .nav-btn.active {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: var(--purple-main);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.25);
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* CARDS & CREATE */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .panel h2 {
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+      color: #f3e8ff;
+    }
+
+    .card-list {
+      display: grid;
+      gap: 12px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .flash-item {
+      background: rgba(12, 10, 24, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .flash-item strong {
+      color: #e879f9;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .flash-item span {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* GAME MODE */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 14px;
+    }
+
+    .stat-pill {
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid var(--border-glow);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    /* 3D Flip Card */
+    .flip-wrapper {
+      perspective: 1000px;
+      max-width: 520px;
+      height: 270px;
+      margin: 20px auto;
+      cursor: pointer;
+    }
+
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+    }
+
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      border: 1px solid var(--purple-main);
+    }
+
+    .flip-front {
+      background: linear-gradient(145deg, #17122b, #0d0a1a);
+      box-shadow: 0 15px 40px rgba(168, 85, 247, 0.25);
+    }
+
+    .flip-back {
+      background: linear-gradient(145deg, #4c1d95, #831843);
+      transform: rotateY(180deg);
+      box-shadow: 0 15px 40px rgba(236, 72, 153, 0.35);
+    }
+
+    .flip-face small {
+      color: #d8b4fe;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+    }
+
+    .flip-face h3 {
+      font-size: 1.65rem;
+      line-height: 1.4;
+    }
+
+    /* Quiz Options */
+    .quiz-box {
+      max-width: 560px;
+      margin: 10px auto;
       text-align: center;
     }
 
-    .stats {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      font-weight: bold;
+    .quiz-question {
+      font-size: 1.5rem;
+      margin: 18px 0 24px;
+      padding: 24px;
+      border-radius: 18px;
+      background: rgba(12, 10, 24, 0.9);
+      border: 1px solid var(--border-glow);
     }
 
-    .card {
-      width: 100%;
-      height: 300px;
-      border: 0;
-      border-radius: 20px;
-      background: #fff;
-      color: #333;
-      font-size: 28px;
-      cursor: pointer;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-
-    .card:active {
-      transform: scale(0.98);
-    }
-
-    .controls {
+    .quiz-options {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin-top: 16px;
     }
 
-    button {
-      font: inherit;
+    @media (max-width: 520px) {
+      .quiz-options { grid-template-columns: 1fr; }
     }
 
-    .control {
-      padding: 14px;
-      border: 0;
-      border-radius: 10px;
+    .option-btn {
+      padding: 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      background: rgba(24, 18, 44, 0.85);
       color: #fff;
-      font-weight: bold;
+      font-size: 1rem;
+      font-weight: 600;
       cursor: pointer;
+      transition: 0.2s;
     }
 
-    .wrong {
-      background: #ef4444;
+    .option-btn:hover {
+      border-color: var(--pink-accent);
+      background: rgba(168, 85, 247, 0.25);
     }
 
-    .correct {
-      background: #22c55e;
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--success);
     }
 
-    .hint {
-      margin-top: 14px;
-      opacity: 0.85;
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--danger);
     }
 
-    .finished {
-      padding: 30px 20px;
-      border-radius: 20px;
-      background: #fff;
-      color: #333;
+    /* FRIENDS & FAMILY */
+    .social-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(12, 10, 24, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      margin-bottom: 10px;
     }
 
-    .finished button {
-      margin-top: 12px;
-      padding: 12px 20px;
-      border: 0;
-      border-radius: 8px;
-      background: #667eea;
-      color: #fff;
-      cursor: pointer;
+    .tag-role {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.2);
+      color: #f9a8d4;
+      margin-left: 8px;
     }
   </style>
 </head>
 <body>
-  <main class="game">
-    <div id="stats" class="stats">
-      <span id="progress">Card 1 of 5</span>
-      <span id="score">Score: 0</span>
+
+  <!-- 1. БҮРТГЭЛ БА НЭВТРЭХ ДЭЛГЭЦ -->
+  <div id="auth-screen">
+    <div class="auth-box glass">
+      <div class="logo-badge">✦ NEON FLASHCARDS</div>
+      <h1>Тавтай морил!</h1>
+      <p>Өөрийн бүртгэлээр орж картаа үүсгэн, найзуудтайгаа тоглож сураарай.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-register" onclick="switchAuth('register')">Бүртгүүлэх</button>
+        <button class="auth-tab" id="tab-login" onclick="switchAuth('login')">Нэвтрэх</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)">
+        <div class="form-group" id="name-group">
+          <label>Таны нэр</label>
+          <input type="text" id="auth-name" placeholder="Жишээ: Мишээл" required />
+        </div>
+        <div class="form-group">
+          <label>Хэрэглэгчийн нэр (Username)</label>
+          <input type="text" id="auth-user" placeholder="mishka365" required />
+        </div>
+        <div class="form-group">
+          <label>Нууц үг</label>
+          <input type="password" id="auth-pass" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn" style="width: 100%; margin-top: 8px;" id="auth-submit-btn">
+          Бүртгэл үүсгээд орох ✨
+        </button>
+      </form>
+      <p id="auth-msg" style="color: #f43f5e; margin-top: 12px; margin-bottom: 0; font-size: 0.88rem;"></p>
     </div>
+  </div>
 
-    <button id="card" class="card" aria-label="Flashcard">
-      What is HTML?
-    </button>
+  <!-- 2. ҮНДСЭН АПП ДЭЛГЭЦ -->
+  <div id="app-screen">
+    <header class="topbar glass">
+      <div class="user-info">
+        <div class="avatar" id="user-avatar">М</div>
+        <div>
+          <div style="font-weight: 700; font-size: 1.05rem;" id="display-name">Хэрэглэгч</div>
+          <div style="font-size: 0.82rem; color: #e879f9;" id="display-username">@user</div>
+        </div>
+      </div>
 
-    <div id="controls" class="controls">
-      <button id="wrong" class="control wrong">I Didn't Know</button>
-      <button id="correct" class="control correct">I Knew It</button>
-    </div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" onclick="showTab('cards-sec', this)">📚 Миний Картууд</button>
+        <button class="nav-btn" onclick="showTab('game-sec', this)">🎮 Тоглож Сурах</button>
+        <button class="nav-btn" onclick="showTab('social-sec', this)">💜 Найз & Гэр бүл</button>
+        <button class="btn-outline" onclick="logout()">Гарах</button>
+      </nav>
+    </header>
 
-    <div class="hint">Tap the card to reveal the answer</div>
-  </main>
+    <!-- ХЭСЭГ 1: FLASHCARD НЭМЭХ БА ХАРАХ -->
+    <section id="cards-sec" class="section active">
+      <div class="grid-2">
+        <div class="panel glass">
+          <h2>➕ Шинэ Flashcard нэмэх</h2>
+          <form onsubmit="addCard(event)">
+            <div class="form-group">
+              <label>Асуулт / Шинэ үг (Нүүр тал)</label>
+              <input type="text" id="card-q" placeholder="Жишээ: Serendipity" required />
+            </div>
+            <div class="form-group">
+              <label>Хариулт / Орчуулга (Ар тал)</label>
+              <input type="text" id="card-a" placeholder="Жишээ: Санамсаргүй азтай тохиолдол" required />
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">Карт хадгалах</button>
+          </form>
+        </div>
+
+        <div class="panel glass">
+          <h2>🗂️ Хадгалсан картууд (<span id="card-count">0</span>)</h2>
+          <div class="card-list" id="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ХЭСЭГ 2: ТОГЛОЖ СУРАХ -->
+    <section id="game-sec" class="section">
+      <div class="panel glass">
+        <div class="game-header">
+          <div>
+            <button class="btn-outline" id="mode-flip-btn" onclick="setGameMode('flip')">🔄 Карт эргүүлэх</button>
+            <button class="btn" id="mode-quiz-btn" onclick="setGameMode('quiz')">⚡ Хурдны сорил (Тоглоом)</button>
+          </div>
+          <div class="stats-bar">
+            <div class="stat-pill">🏆 Оноо: <span id="score-val">0</span></div>
+            <div class="stat-pill">🔥 Combo: <span id="streak-val">0</span></div>
+          </div>
+        </div>
+
+        <!-- Горим А: Flip Card -->
+        <div id="flip-area" style="display: none; text-align: center;">
+          <p style="color: var(--text-muted);">Карт дээр дарж хариултыг харна уу</p>
+          <div class="flip-wrapper" onclick="this.querySelector('.flip-card').classList.toggle('flipped')">
+            <div class="flip-card" id="flip-card-el">
+              <div class="flip-face flip-front">
+                <small>АСУУЛТ</small>
+                <h3 id="flip-front-text">...</h3>
+              </div>
+              <div class="flip-face flip-back">
+                <small>ХАРИУЛТ</small>
+                <h3 id="flip-back-text">...</h3>
+              </div>
+            </div>
+          </div>
+          <button class="btn" onclick="nextFlipCard()">Дараагийн карт ➔</button>
+        </div>
+
+        <!-- Горим Б: Quiz Тоглоом -->
+        <div id="quiz-area" class="quiz-box">
+          <p style="color: var(--text-muted);">Зөв хариултыг сонгоод оноо цуглуулаарай!</p>
+          <div class="quiz-question" id="quiz-q-text">...</div>
+          <div class="quiz-options" id="quiz-options"></div>
+          <p id="quiz-feedback" style="margin-top: 16px; font-weight: 700; min-height: 24px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ХЭСЭГ 3: НАЙЗУУД БА ГЭР БҮЛ -->
+    <section id="social-sec" class="section">
+      <div class="grid-2">
+        <div class="panel glass">
+          <h2>🤝 Найз эсвэл Гэр бүл нэмэх</h2>
+          <form onsubmit="addFriend(event)">
+            <div class="form-group">
+              <label>Нэр эсвэл Username</label>
+              <input type="text" id="friend-name" placeholder="Жишээ: Ану" required />
+            </div>
+            <div class="form-group">
+              <label>Хэн болох</label>
+              <select id="friend-role">
+                <option value="Найз 💜">Найз 💜</option>
+                <option value="Гэр бүл 🏠">Гэр бүл 🏠</option>
+                <option value="Ангийн найз 🎓">Ангийн найз 🎓</option>
+              </select>
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">Жагсаалтад нэмэх</button>
+          </form>
+        </div>
+
+        <div class="panel glass">
+          <h2>🌟 Миний хүрээлэл ба Онооны самбар</h2>
+          <div id="friends-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <script>
-    const flashcards = [
-      {
-        question: "What does HTML stand for?",
-        answer: "HyperText Markup Language"
-      },
-      {
-        question: "What does CSS do?",
-        answer: "It styles web pages"
-      },
-      {
-        question: "What is JavaScript used for?",
-        answer: "It adds behavior and interactivity"
-      },
-      {
-        question: "Which HTML tag creates a link?",
-        answer: "<a>"
-      },
-      {
-        question: "Which tag contains the visible page content?",
-        answer: "<body>"
-      }
+    let authMode = 'register';
+    let currentUser = JSON.parse(localStorage.getItem('neon_current_user')) || null;
+
+    const defaultCards = [
+      { q: 'Serendipity', a: 'Санамсаргүй азтай тохиолдол' },
+      { q: 'Resilient', a: 'Тэсвэр хатуужилтай, хурдан сэргэдэг' },
+      { q: 'Ephemeral', a: 'Түр зуурын, богино настай' },
+      { q: 'Luminous', a: 'Гэрэлтсэн, туяарсан' }
     ];
 
-    let currentIndex = 0;
-    let score = 0;
-    let showingAnswer = false;
+    let cards = JSON.parse(localStorage.getItem('neon_cards')) || defaultCards;
+    let friends = JSON.parse(localStorage.getItem('neon_friends')) || [
+      { name: 'Ээж', role: 'Гэр бүл 🏠', score: 120 },
+      { name: 'Тэмүүлэн', role: 'Найз 💜', score: 90 }
+    ];
+    let score = Number(localStorage.getItem('neon_score')) || 0;
+    let streak = 0;
+    let flipIndex = 0;
 
-    const card = document.getElementById("card");
-    const progress = document.getElementById("progress");
-    const scoreText = document.getElementById("score");
-    const controls = document.getElementById("controls");
-
-    function showCard() {
-      showingAnswer = false;
-      card.textContent = flashcards[currentIndex].question;
-      progress.textContent =
-        `Card ${currentIndex + 1} of ${flashcards.length}`;
-      scoreText.textContent = `Score: ${score}`;
+    function switchAuth(mode) {
+      authMode = mode;
+      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('name-group').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('auth-name').required = (mode === 'register');
+      document.getElementById('auth-submit-btn').textContent =
+        mode === 'register' ? 'Бүртгэл үүсгээд орох ✨' : 'Нэвтрэх 🚀';
+      document.getElementById('auth-msg').textContent = '';
     }
 
-    card.addEventListener("click", () => {
-      showingAnswer = !showingAnswer;
+    function handleAuth(e) {
+      e.preventDefault();
+      const name = document.getElementById('auth-name').value.trim();
+      const username = document.getElementById('auth-user').value.trim();
+      const pass = document.getElementById('auth-pass').value;
+      const users = JSON.parse(localStorage.getItem('neon_users')) || {};
 
-      card.textContent = showingAnswer
-        ? flashcards[currentIndex].answer
-        : flashcards[currentIndex].question;
-    });
-
-    document.getElementById("correct").addEventListener("click", () => {
-      score++;
-      nextCard();
-    });
-
-    document.getElementById("wrong").addEventListener("click", nextCard);
-
-    function nextCard() {
-      currentIndex++;
-
-      if (currentIndex < flashcards.length) {
-        showCard();
+      if (authMode === 'register') {
+        users[username] = { name: name || username, username, pass };
+        localStorage.setItem('neon_users', JSON.stringify(users));
+        loginSuccess(users[username]);
       } else {
-        document.querySelector(".game").innerHTML = `
-          <div class="finished">
-            <h1>Game Over!</h1>
-            <p>You got ${score} out of ${flashcards.length} correct.</p>
-            <button onclick="location.reload()">Play Again</button>
-          </div>
-        `;
+        if (users[username] && users[username].pass === pass) {
+          loginSuccess(users[username]);
+        } else {
+          document.getElementById('auth-msg').textContent = 'Хэрэглэгчийн нэр эсвэл нууц үг буруу байна!';
+        }
       }
     }
 
-    showCard();
+    function loginSuccess(user) {
+      currentUser = user;
+      localStorage.setItem('neon_current_user', JSON.stringify(user));
+      initApp();
+    }
+
+    function logout() {
+      localStorage.removeItem('neon_current_user');
+      location.reload();
+    }
+
+    function initApp() {
+      if (!currentUser) return;
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'block';
+      document.getElementById('display-name').textContent = currentUser.name;
+      document.getElementById('display-username').textContent = '@' + currentUser.username;
+      document.getElementById('user-avatar').textContent = currentUser.name[0].toUpperCase();
+      document.getElementById('score-val').textContent = score;
+      renderCards();
+      renderFriends();
+      loadQuiz();
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'game-sec') {
+        loadQuiz();
+        updateFlipCard();
+      }
+    }
+
+    function renderCards() {
+      const list = document.getElementById('card-list');
+      document.getElementById('card-count').textContent = cards.length;
+      list.innerHTML = cards.map((c, i) => `
+        <div class="flash-item">
+          <div>
+            <strong>${c.q}</strong>
+            <span>${c.a}</span>
+          </div>
+          <button class="del-btn" onclick="deleteCard(${i})">Устгах</button>
+        </div>
+      `).join('');
+    }
+
+    function addCard(e) {
+      e.preventDefault();
+      const q = document.getElementById('card-q').value.trim();
+      const a = document.getElementById('card-a').value.trim();
+      if (!q || !a) return;
+      cards.unshift({ q, a });
+      localStorage.setItem('neon_cards', JSON.stringify(cards));
+      document.getElementById('card-q').value = '';
+      document.getElementById('card-a').value = '';
+      renderCards();
+    }
+
+    function deleteCard(i) {
+      if (cards.length <= 1) {
+        alert('Хамгийн багадаа 1 карт үлдэх ёстой!');
+        return;
+      }
+      cards.splice(i, 1);
+      localStorage.setItem('neon_cards', JSON.stringify(cards));
+      renderCards();
+    }
+
+    /* GAME LOGIC */
+    function setGameMode(mode) {
+      document.getElementById('flip-area').style.display = mode === 'flip' ? 'block' : 'none';
+      document.getElementById('quiz-area').style.display = mode === 'quiz' ? 'block' : 'none';
+      document.getElementById('mode-flip-btn').className = mode === 'flip' ? 'btn' : 'btn-outline';
+      document.getElementById('mode-quiz-btn').className = mode === 'quiz' ? 'btn' : 'btn-outline';
+      if (mode === 'flip') updateFlipCard();
+      else loadQuiz();
+    }
+
+    function updateFlipCard() {
+      const cardEl = document.getElementById('flip-card-el');
+      cardEl.classList.remove('flipped');
+      const item = cards[flipIndex % cards.length];
+      document.getElementById('flip-front-text').textContent = item.q;
+      document.getElementById('flip-back-text').textContent = item.a;
+    }
+
+    function nextFlipCard() {
+      flipIndex++;
+      updateFlipCard();
+    }
+
+    function loadQuiz() {
+      const feedback = document.getElementById('quiz-feedback');
+      feedback.textContent = '';
+      const target = cards[Math.floor(Math.random() * cards.length)];
+      document.getElementById('quiz-q-text').textContent = target.q;
+
+      let choices = [target.a];
+      const pool = cards.map(c => c.a).filter(a => a !== target.a);
+      while (choices.length < Math.min(4, cards.length)) {
+        const rand = pool[Math.floor(Math.random() * pool.length)];
+        if (!choices.includes(rand)) choices.push(rand);
+      }
+      choices.sort(() => Math.random() - 0.5);
+
+      const box = document.getElementById('quiz-options');
+      box.innerHTML = '';
+      choices.forEach(ans => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = ans;
+        btn.onclick = () => checkAnswer(btn, ans === target.a, target.a);
+        box.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(btn, isCorrect, correctAns) {
+      document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      const feedback = document.getElementById('quiz-feedback');
+      if (isCorrect) {
+        btn.classList.add('correct');
+        streak++;
+        score += 10 + (streak * 2);
+        feedback.style.color = '#10b981';
+        feedback.textContent = Зөв байна! +${10 + streak * 2} оноо 🎉;
+      } else {
+        btn.classList.add('wrong');
+        streak = 0;
+        feedback.style.color = '#f43f5e';
+        feedback.textContent = Буруу! Зөв хариулт: "${correctAns}";
+      }
+      localStorage.setItem('neon_score', score);
+      document.getElementById('score-val').textContent = score;
+      document.getElementById('streak-val').textContent = streak;
+      renderFriends();
+      setTimeout(loadQuiz, 1300);
+    }
+
+    /* FRIENDS & FAMILY */
+    function renderFriends() {
+      const box = document.getElementById('friends-list');
+      const me = { name: currentUser.name + ' (Би)', role: 'Тоглогч ⭐', score };
+      const all = [me, ...friends].sort((a, b) => b.score - a.score);
+      box.innerHTML = all.map((f, idx) => `
+        <div class="social-item">
+          <div>
+            <strong>#${idx + 1} ${f.name}</strong>
+            <span class="tag-role">${f.role}</span>
+          </div>
+          <div style="font-weight: 700; color: #e879f9;">${f.score} оноо</div>
+        </div>
+      `).join('');
+    }
+
+    function addFriend(e) {
+      e.preventDefault();
+      const name = document.getElementById('friend-name').value.trim();
+      const role = document.getElementById('friend-role').value;
+      if (!name) return;
+      const randomScore = Math.floor(Math.random() * 80) + 20;
+      friends.push({ name, role, score: randomScore });
+      localStorage.setItem('neon_friends', JSON.stringify(friends));
+      document.getElementById('friend-name').value = '';
+      renderFriends();
+    }
+
+    if (currentUser) initApp();
   </script>
 </body>
 </html>

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassPlanner — Weekly Timetable & Homework Tracker</title>
+  <style>
+    :root {
+      --bg: #0c1220;
+      --surface: #141d33;
+      --surface-2: #1b2744;
+      --line: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --due: #f59e0b;
+      --late: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 40%),
+                  radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .app {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 22px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stats {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    button {
+      padding: 8px 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #061021;
+      border: none;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.76rem;
+    }
+
+    input, select {
+      padding: 9px 11px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      font-size: 1.08rem;
+    }
+
+    .hw-form {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .hw-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hw-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: #061021;
+      border-color: var(--accent);
+    }
+
+    .hw-list {
+      display: grid;
+      gap: 8px;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .hw-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .hw-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hw-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--ok);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .hw-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      word-break: break-word;
+    }
+
+    .hw-item.done .hw-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .hw-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tag-class {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .due-soon { color: var(--due); font-weight: 600; }
+    .due-late { color: var(--late); font-weight: 600; }
+    .due-done { color: var(--ok); font-weight: 600; }
+
+    .class-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .class-form .full {
+      grid-column: 1 / -1;
+    }
+
+    .slot-list {
+      display: grid;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .slot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 0.85rem;
+    }
+
+    .slot-row small {
+      color: var(--muted);
+      display: block;
+    }
+
+    .timetable-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      width: 20%;
+    }
+
+    .cell-entry {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 7px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+    }
+
+    .cell-entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .cell-entry strong {
+      display: block;
+      font-size: 0.85rem;
+    }
+
+    .cell-entry span {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.86rem;
+      padding: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>ClassPlanner</h1>
+        <p>Weekly school timetable and homework tracker with due dates</p>
+      </div>
+      <div class="header-actions">
+        <span class="stats" id="stats-label">0/0 done</span>
+        <button type="button" onclick="exportData()">Export JSON</button>
+        <button type="button" onclick="document.getElementById('import-input').click()">Import JSON</button>
+        <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)" />
+        <button type="button" onclick="resetSampleData()">Load Sample</button>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- HOMEWORK TRACKER -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Homework Tracker</h2>
+          <select id="hw-class-filter" onchange="renderHomework()">
+            <option value="ALL">All Classes</option>
+          </select>
+        </div>
+
+        <form class="hw-form" onsubmit="addHomework(event)">
+          <input type="text" id="hw-title" placeholder="Assignment or homework task..." required />
+          <select id="hw-class" required></select>
+          <input type="date" id="hw-due" required />
+          <button type="submit" class="btn-primary">Add</button>
+        </form>
+
+        <div class="hw-toolbar">
+          <div class="filter-pills">
+            <button type="button" class="pill-btn active" data-filter="ALL" onclick="setFilter('ALL', this)">All</button>
+            <button type="button" class="pill-btn" data-filter="ACTIVE" onclick="setFilter('ACTIVE', this)">Active</button>
+            <button type="button" class="pill-btn" data-filter="DONE" onclick="setFilter('DONE', this)">Done</button>
+            <button type="button" class="pill-btn" data-filter="OVERDUE" onclick="setFilter('OVERDUE', this)">Overdue</button>
+          </div>
+          <select id="hw-sort" onchange="renderHomework()">
+            <option value="DUE_ASC">Sort: Due Soonest</option>
+            <option value="DUE_DESC">Sort: Due Latest</option>
+            <option value="CLASS_ASC">Sort: Class A-Z</option>
+          </select>
+        </div>
+
+        <div class="hw-list" id="hw-list"></div>
+      </section>
+
+      <!-- MANAGE WEEKLY CLASSES -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Manage Weekly Classes</h2>
+        </div>
+
+        <form class="class-form" onsubmit="addClassSlot(event)">
+          <select id="cls-day" required>
+            <option value="Mon">Monday</option>
+            <option value="Tue">Tuesday</option>
+            <option value="Wed">Wednesday</option>
+            <option value="Thu">Thursday</option>
+            <option value="Fri">Friday</option>
+          </select>
+          <input type="text" id="cls-time" placeholder="Time (e.g., 08:30 - 09:15)" required />
+          <input type="text" id="cls-subject" placeholder="Subject (e.g., Algebra)" required />
+          <input type="text" id="cls-room" placeholder="Room / Teacher (optional)" />
+          <button type="submit" class="btn-primary full">Add Class to Timetable</button>
+        </form>
+
+        <div class="slot-list" id="slot-list"></div>
+      </section>
+    </div>
+
+    <!-- WEEKLY TIMETABLE GRID -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Weekly Timetable (Mon - Fri)</h2>
+        <span style="font-size:0.8rem; color:var(--muted);">Sorted chronologically by start time</span>
+      </div>
+      <div class="timetable-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mon</th>
+              <th>Tue</th>
+              <th>Wed</th>
+              <th>Thu</th>
+              <th>Fri</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="timetable-row"></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'classplanner_school_v1';
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    const SAMPLE_DATA = {
+      classes: [
+        { id: 1, day: 'Mon', time: '08:30 - 09:15', subject: 'Mathematics', room: 'Room 204' },
+        { id: 2, day: 'Mon', time: '09:25 - 10:10', subject: 'English', room: 'Room 108' },
+        { id: 3, day: 'Tue', time: '08:30 - 09:15', subject: 'Biology', room: 'Lab 2' },
+        { id: 4, day: 'Tue', time: '10:20 - 11:05', subject: 'History', room: 'Room 301' },
+        { id: 5, day: 'Wed', time: '08:30 - 09:15', subject: 'Mathematics', room: 'Room 204' },
+        { id: 6, day: 'Wed', time: '11:15 - 12:00', subject: 'Computer Science', room: 'Lab 4' },
+        { id: 7, day: 'Thu', time: '09:25 - 10:10', subject: 'Biology', room: 'Lab 2' },
+        { id: 8, day: 'Thu', time: '10:20 - 11:05', subject: 'English', room: 'Room 108' },
+        { id: 9, day: 'Fri', time: '08:30 - 09:15', subject: 'History', room: 'Room 301' },
+        { id: 10, day: 'Fri', time: '09:25 - 10:10', subject: 'Computer Science', room: 'Lab 4' }
+      ],
+      homework: [
+        { id: 101, title: 'Linear equations worksheet (p. 42)', subject: 'Mathematics', due: addDaysISO(1), done: false },
+        { id: 102, title: 'Read Chapter 5 & answer study questions', subject: 'Biology', due: addDaysISO(2), done: false },
+        { id: 103, title: 'Draft short essay on primary sources', subject: 'History', due: addDaysISO(-1), done: false },
+        { id: 104, title: 'Vocabulary quiz flashcards', subject: 'English', due: todayISO(), done: true }
+      ]
+    };
+
+    let state = loadState();
+    let activeFilter = 'ALL';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.classes) && Array.isArray(parsed.homework)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(SAMPLE_DATA));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function startMinutes(timeStr) {
+      const m = String(timeStr).match(/(\d{1,2}):(\d{2})/);
+      if (!m) return 9999;
+      return Number(m[1]) * 60 + Number(m[2]);
+    }
+
+    function syncClassSelects() {
+      const subjects = [...new Set([
+        ...state.classes.map(c => c.subject),
+        ...state.homework.map(h => h.subject),
+        'General'
+      ])].filter(Boolean).sort();
+
+      const hwSelect = document.getElementById('hw-class');
+      const prevHw = hwSelect.value;
+      hwSelect.innerHTML = subjects.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      if (subjects.includes(prevHw)) hwSelect.value = prevHw;
+
+      const filterSelect = document.getElementById('hw-class-filter');
+      const prevFilter = filterSelect.value;
+      filterSelect.innerHTML = '<option value="ALL">All Classes</option>' +
+        subjects.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      if ([...filterSelect.options].some(o => o.value === prevFilter)) filterSelect.value = prevFilter;
+    }
+
+    function setFilter(filterName, btn) {
+      activeFilter = filterName;
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderHomework();
+    }
+
+    function dueStatus(item) {
+      const today = todayISO();
+      if (item.done) return { label: `Done • Due ${item.due}`, cls: 'due-done' };
+      if (item.due < today) return { label: `Overdue • Due ${item.due}`, cls: 'due-late' };
+      if (item.due === today) return { label: 'Due Today', cls: 'due-soon' };
+      return { label: `Due ${item.due}`, cls: '' };
+    }
+
+    function renderHomework() {
+      const today = todayISO();
+      const classFilter = document.getElementById('hw-class-filter').value;
+      const sortMode = document.getElementById('hw-sort').value;
+
+      const doneCount = state.homework.filter(h => h.done).length;
+      document.getElementById('stats-label').textContent =
+        `${doneCount}/${state.homework.length} done • ${state.classes.length} class slots`;
+
+      let list = state.homework.filter(h => {
+        if (classFilter !== 'ALL' && h.subject !== classFilter) return false;
+        if (activeFilter === 'ACTIVE') return !h.done;
+        if (activeFilter === 'DONE') return h.done;
+        if (activeFilter === 'OVERDUE') return !h.done && h.due < today;
+        return true;
+      });
+
+      list = [...list].sort((a, b) => {
+        if (sortMode === 'DUE_ASC') return a.due.localeCompare(b.due);
+        if (sortMode === 'DUE_DESC') return b.due.localeCompare(a.due);
+        return a.subject.localeCompare(b.subject) || a.due.localeCompare(b.due);
+      });
+
+      const container = document.getElementById('hw-list');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-msg">No homework items match this view.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(h => {
+        const st = dueStatus(h);
+        return `
+          <div class="hw-item ${h.done ? 'done' : ''}">
+            <div class="hw-left">
+              <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleDone(${h.id})" aria-label="Mark completed" />
+              <div>
+                <div class="hw-title">${esc(h.title)}</div>
+                <div class="hw-meta">
+                  <span class="tag-class">${esc(h.subject)}</span>
+                  <span class="${st.cls}">${esc(st.label)}</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-danger btn-sm" onclick="deleteHomework(${h.id})">Delete</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addHomework(e) {
+      e.preventDefault();
+      const title = document.getElementById('hw-title').value.trim();
+      const subject = document.getElementById('hw-class').value;
+      const due = document.getElementById('hw-due').value;
+      if (!title || !due) return;
+
+      state.homework.unshift({
+        id: Date.now(),
+        title,
+        subject,
+        due,
+        done: false
+      });
+      saveState();
+      document.getElementById('hw-title').value = '';
+      syncClassSelects();
+      renderHomework();
+    }
+
+    function toggleDone(id) {
+      const item = state.homework.find(h => h.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      saveState();
+      renderHomework();
+    }
+
+    function deleteHomework(id) {
+      state.homework = state.homework.filter(h => h.id !== id);
+      saveState();
+      renderHomework();
+    }
+
+    function renderTimetableAndSlots() {
+      const sortedAll = [...state.classes].sort((a, b) => {
+        const dDiff = DAYS.indexOf(a.day) - DAYS.indexOf(b.day);
+        return dDiff !== 0 ? dDiff : startMinutes(a.time) - startMinutes(b.time);
+      });
+
+      const slotList = document.getElementById('slot-list');
+      if (!sortedAll.length) {
+        slotList.innerHTML = '<div class="empty-msg">No classes added yet.</div>';
+      } else {
+        slotList.innerHTML = sortedAll.map(c => `
+          <div class="slot-row">
+            <div>
+              <strong>${esc(c.day)} • ${esc(c.time)}</strong>
+              <small>${esc(c.subject)}${c.room ? ' — ' + esc(c.room) : ''}</small>
+            </div>
+            <button type="button" class="btn-danger btn-sm" onclick="deleteClassSlot(${c.id})">Remove</button>
+          </div>
+        `).join('');
+      }
+
+      const rowEl = document.getElementById('timetable-row');
+      rowEl.innerHTML = DAYS.map(day => {
+        const dayClasses = state.classes
+          .filter(c => c.day === day)
+          .sort((a, b) => startMinutes(a.time) - startMinutes(b.time));
+
+        if (!dayClasses.length) {
+          return '<td><span style="color:var(--muted); font-size:0.8rem;">No classes</span></td>';
+        }
+
+        const blocks = dayClasses.map(c => `
+          <div class="cell-entry">
+            <strong>${esc(c.subject)}</strong>
+            <span>${esc(c.time)}${c.room ? ' · ' + esc(c.room) : ''}</span>
+          </div>
+        `).join('');
+
+        return `<td>${blocks}</td>`;
+      }).join('');
+    }
+
+    function addClassSlot(e) {
+      e.preventDefault();
+      const day = document.getElementById('cls-day').value;
+      const time = document.getElementById('cls-time').value.trim();
+      const subject = document.getElementById('cls-subject').value.trim();
+      const room = document.getElementById('cls-room').value.trim();
+      if (!time || !subject) return;
+
+      state.classes.push({
+        id: Date.now(),
+        day,
+        time,
+        subject,
+        room
+      });
+      saveState();
+      document.getElementById('cls-time').value = '';
+      document.getElementById('cls-subject').value = '';
+      document.getElementById('cls-room').value = '';
+      syncClassSelects();
+      renderTimetableAndSlots();
+      renderHomework();
+    }
+
+    function deleteClassSlot(id) {
+      state.classes = state.classes.filter(c => c.id !== id);
+      saveState();
+      syncClassSelects();
+      renderTimetableAndSlots();
+      renderHomework();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'classplanner-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.classes) || !Array.isArray(parsed.homework)) {
+            throw new Error('Invalid structure');
+          }
+          state = {
+            classes: parsed.classes.filter(c => c && c.day && c.time && c.subject),
+            homework: parsed.homework.filter(h => h && h.title && h.due)
+          };
+          saveState();
+          syncClassSelects();
+          renderTimetableAndSlots();
+          renderHomework();
+        } catch (err) {
+          alert('Could not import file. Please select a valid ClassPlanner JSON export.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function resetSampleData() {
+      state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      saveState();
+      syncClassSelects();
+      renderTimetableAndSlots();
+      renderHomework();
+    }
+
+    document.getElementById('hw-due').value = todayISO();
+    syncClassSelects();
+    renderTimetableAndSlots();
+    renderHomework();
+  </script>
+</body>
+</html>

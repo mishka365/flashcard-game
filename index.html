@@ -425,7 +425,7 @@
       transition: 0.2s;
     }
 
-    .option-btn:hover {
+    .option-btn:hover:not(:disabled) {
       border-color: var(--pink-accent);
       background: rgba(168, 85, 247, 0.25);
     }
@@ -607,6 +607,16 @@
 
   <script>
     const memoryStore = {};
+    let quizTimer = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function saveData(key, val) {
       const str = JSON.stringify(val);
@@ -648,6 +658,10 @@
     ];
 
     let cards = loadData('neon_cards', defaultCards);
+    if (!Array.isArray(cards) || cards.length === 0) {
+      cards = [...defaultCards];
+    }
+
     let friends = loadData('neon_friends', [
       { name: 'Ээж', role: 'Гэр бүл 🏠', score: 120 },
       { name: 'Тэмүүлэн', role: 'Найз 💜', score: 90 }
@@ -751,8 +765,8 @@
       list.innerHTML = cards.map((c, i) => `
         <div class="flash-item">
           <div>
-            <strong>${c.q}</strong>
-            <span>${c.a}</span>
+            <strong>${escapeHtml(c.q)}</strong>
+            <span>${escapeHtml(c.a)}</span>
           </div>
           <button type="button" class="del-btn" onclick="deleteCard(${i})">Устгах</button>
         </div>
@@ -804,21 +818,29 @@
     }
 
     function loadQuiz() {
+      clearTimeout(quizTimer);
       const feedback = document.getElementById('quiz-feedback');
+      const box = document.getElementById('quiz-options');
       feedback.textContent = '';
+      box.innerHTML = '';
+
+      if (cards.length < 2) {
+        document.getElementById('quiz-q-text').textContent = 'Хурдны сорил тоглохын тулд дор хаяж 2 карт нэмнэ үү.';
+        return;
+      }
+
       const target = cards[Math.floor(Math.random() * cards.length)];
       document.getElementById('quiz-q-text').textContent = target.q;
 
-      let choices = [target.a];
+      const choices = [target.a];
       const pool = cards.map(c => c.a).filter(a => a !== target.a);
-      while (choices.length < Math.min(4, cards.length)) {
-        const rand = pool[Math.floor(Math.random() * pool.length)];
+      while (choices.length < Math.min(4, cards.length) && pool.length > 0) {
+        const idx = Math.floor(Math.random() * pool.length);
+        const rand = pool.splice(idx, 1)[0];
         if (!choices.includes(rand)) choices.push(rand);
       }
       choices.sort(() => Math.random() - 0.5);
 
-      const box = document.getElementById('quiz-options');
-      box.innerHTML = '';
       choices.forEach(ans => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -830,7 +852,7 @@
     }
 
     function checkAnswer(btn, isCorrect, correctAns) {
-      document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      document.querySelectorAll('.option-btn').forEach(b => (b.disabled = true));
       const feedback = document.getElementById('quiz-feedback');
       if (isCorrect) {
         btn.classList.add('correct');
@@ -838,29 +860,30 @@
         const earned = 10 + (streak * 2);
         score += earned;
         feedback.style.color = '#10b981';
-        feedback.textContent = Зөв байна! +${earned} оноо 🎉;
+        feedback.textContent = `Зөв байна! +${earned} оноо 🎉`;
       } else {
         btn.classList.add('wrong');
         streak = 0;
         feedback.style.color = '#f43f5e';
-        feedback.textContent = Буруу! Зөв хариулт: "${correctAns}";
+        feedback.textContent = `Буруу! Зөв хариулт: "${correctAns}"`;
       }
       saveData('neon_score', score);
       document.getElementById('score-val').textContent = score;
       document.getElementById('streak-val').textContent = streak;
       renderFriends();
-      setTimeout(loadQuiz, 1300);
+      quizTimer = setTimeout(loadQuiz, 1300);
     }
 
     function renderFriends() {
+      if (!currentUser) return;
       const box = document.getElementById('friends-list');
       const me = { name: (currentUser.name || currentUser.username) + ' (Би)', role: 'Тоглогч ⭐', score };
       const all = [me, ...friends].sort((a, b) => b.score - a.score);
       box.innerHTML = all.map((f, idx) => `
         <div class="social-item">
           <div>
-            <strong>#${idx + 1} ${f.name}</strong>
-            <span class="tag-role">${f.role}</span>
+            <strong>#${idx + 1} ${escapeHtml(f.name)}</strong>
+            <span class="tag-role">${escapeHtml(f.role)}</span>
           </div>
           <div style="font-weight: 700; color: #e879f9;">${f.score} оноо</div>
         </div>
